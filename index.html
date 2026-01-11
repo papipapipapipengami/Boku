@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Challenge Oyunu - YouTube Shorts</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            overflow: hidden;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #gameContainer {
+            width: 100%;
+            max-width: 405px; /* 9:16 aspect ratio base */
+            height: 100vh;
+            max-height: 720px;
+            position: relative;
+            background: linear-gradient(180deg, #4facfe 0%, #00f2fe 100%);
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Game Road/Path */
+        #gamePath {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg,
+                transparent 0%,
+                rgba(100, 100, 100, 0.2) 50%,
+                rgba(80, 80, 80, 0.4) 100%);
+        }
+
+        .road-line {
+            position: absolute;
+            width: 4px;
+            height: 60px;
+            background: white;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: roadMove 1s linear infinite;
+        }
+
+        @keyframes roadMove {
+            0% { top: -60px; }
+            100% { top: 100%; }
+        }
+
+        /* Character */
+        #character {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 80px;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .character-body {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            animation: characterBounce 0.5s ease-in-out infinite;
+        }
+
+        .character-face {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70%;
+            height: 70%;
+        }
+
+        .eye {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            top: 30%;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .eye::after {
+            content: '';
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: #000;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+        }
+
+        .eye-left { left: 20%; }
+        .eye-right { right: 20%; }
+
+        .mouth {
+            position: absolute;
+            width: 30px;
+            height: 15px;
+            border: 3px solid white;
+            border-top: none;
+            border-radius: 0 0 20px 20px;
+            bottom: 25%;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        @keyframes characterBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* Items (Pepper & Bottle) */
+        .item {
+            position: absolute;
+            top: -100px;
+            width: 60px;
+            height: 60px;
+            font-size: 50px;
+            text-align: center;
+            line-height: 60px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            animation: itemFall 3s linear;
+            filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.3));
+        }
+
+        .item:hover {
+            transform: scale(1.2) rotate(10deg);
+        }
+
+        @keyframes itemFall {
+            0% { top: -100px; }
+            100% { top: 100%; }
+        }
+
+        /* Golden Item */
+        .golden-item {
+            position: absolute;
+            top: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 80px;
+            font-size: 70px;
+            text-align: center;
+            line-height: 80px;
+            animation: goldenFall 3s linear;
+            filter: drop-shadow(0 0 20px gold);
+        }
+
+        @keyframes goldenFall {
+            0% { top: -100px; }
+            100% { top: 50%; }
+        }
+
+        /* Vacuum/Broom */
+        #vacuum {
+            position: absolute;
+            bottom: -150px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 120px;
+            font-size: 100px;
+            text-align: center;
+            line-height: 120px;
+            transition: bottom 2s ease-in-out;
+            filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.5));
+        }
+
+        /* UI Elements */
+        #topBar {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .stat {
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .stat-label {
+            font-size: 10px;
+            opacity: 0.8;
+        }
+
+        #healthBar {
+            position: absolute;
+            top: 60px;
+            left: 10px;
+            width: 150px;
+            height: 25px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            padding: 3px;
+            z-index: 100;
+        }
+
+        #healthFill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #7fff00);
+            border-radius: 12px;
+            transition: width 0.5s ease, background 0.5s ease;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        #powerBar {
+            position: absolute;
+            top: 60px;
+            right: 10px;
+            width: 150px;
+            height: 25px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            padding: 3px;
+            z-index: 100;
+        }
+
+        #powerFill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff00ff, #00ffff);
+            border-radius: 12px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px rgba(255, 0, 255, 0.5);
+        }
+
+        /* Engagement Buttons */
+        #engagementButtons {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 200;
+        }
+
+        .engage-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid white;
+            background: rgba(255, 0, 0, 0.9);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        .engage-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 20px rgba(255, 0, 0, 0.7);
+        }
+
+        .engage-btn.clicked {
+            background: rgba(0, 255, 0, 0.9);
+            animation: none;
+        }
+
+        .engage-icon {
+            font-size: 24px;
+        }
+
+        .engage-text {
+            font-size: 8px;
+            margin-top: 2px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Particle Effects */
+        .particle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particleFloat 1s ease-out forwards;
+        }
+
+        @keyframes particleFloat {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--tx), var(--ty)) scale(0);
+            }
+        }
+
+        /* Message Display */
+        #message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 20px 40px;
+            border-radius: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            display: none;
+            z-index: 150;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+            animation: messagePopup 0.3s ease-out;
+        }
+
+        @keyframes messagePopup {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        /* Crown */
+        .crown {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 40px;
+            animation: crownFloat 1s ease-in-out infinite;
+            filter: drop-shadow(0 0 10px gold);
+        }
+
+        @keyframes crownFloat {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-5px); }
+        }
+
+        /* Effects */
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            25% { transform: translateX(-55%) translateY(0); }
+            75% { transform: translateX(-45%) translateY(0); }
+        }
+
+        .grow {
+            animation: grow 0.5s ease-out forwards;
+        }
+
+        @keyframes grow {
+            0% { transform: translateX(-50%) scale(1); }
+            100% { transform: translateX(-50%) scale(1.5); }
+        }
+
+        .shrink {
+            animation: shrink 0.5s ease-out forwards;
+        }
+
+        @keyframes shrink {
+            0% { transform: translateX(-50%) scale(1); }
+            100% { transform: translateX(-50%) scale(0.7); }
+        }
+
+        /* Help Text */
+        #helpText {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 0, 0, 0.9);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            display: none;
+            z-index: 140;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+            animation: helpBounce 0.5s ease-in-out infinite;
+        }
+
+        @keyframes helpBounce {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+        }
+
+        /* Start Screen */
+        #startScreen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+            gap: 20px;
+        }
+
+        #startScreen h1 {
+            color: white;
+            font-size: 36px;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.5);
+            animation: titlePulse 1s ease-in-out infinite;
+        }
+
+        @keyframes titlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        #startButton {
+            padding: 20px 50px;
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        #startButton:hover {
+            transform: scale(1.1);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .instruction {
+            color: white;
+            font-size: 14px;
+            text-align: center;
+            max-width: 300px;
+            line-height: 1.6;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <!-- Start Screen -->
+        <div id="startScreen">
+            <h1>🎮 Challenge Oyunu! 🎮</h1>
+            <p class="instruction">
+                Doğru seçimleri yap!<br>
+                Büyü ve kazanmaya devam et!<br>
+                Tehlikelerden kaç!
+            </p>
+            <button id="startButton">BAŞLA! 🚀</button>
+        </div>
+
+        <!-- Game Path -->
+        <div id="gamePath"></div>
+
+        <!-- Top Bar -->
+        <div id="topBar">
+            <div class="stat">
+                <div class="stat-label">SKOR</div>
+                <div id="score">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">SEVİYE</div>
+                <div id="level">1</div>
+            </div>
+        </div>
+
+        <!-- Health Bar -->
+        <div id="healthBar">
+            <div id="healthFill"></div>
+        </div>
+
+        <!-- Power Bar -->
+        <div id="powerBar">
+            <div id="powerFill"></div>
+        </div>
+
+        <!-- Character -->
+        <div id="character">
+            <div class="character-body">
+                <div class="character-face">
+                    <div class="eye eye-left"></div>
+                    <div class="eye eye-right"></div>
+                    <div class="mouth"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vacuum/Broom -->
+        <div id="vacuum">🧹</div>
+
+        <!-- Engagement Buttons -->
+        <div id="engagementButtons">
+            <button class="engage-btn" id="subscribeBtn">
+                <span class="engage-icon">🔔</span>
+                <span class="engage-text">ABONE</span>
+            </button>
+            <button class="engage-btn" id="likeBtn">
+                <span class="engage-icon">👍</span>
+                <span class="engage-text">BEĞEN</span>
+            </button>
+            <button class="engage-btn" id="commentBtn">
+                <span class="engage-icon">💬</span>
+                <span class="engage-text">YORUM</span>
+            </button>
+        </div>
+
+        <!-- Help Text -->
+        <div id="helpText">
+            YARDIM ET! ⬆️<br>
+            BUTONA BAS! 👉
+        </div>
+
+        <!-- Message Display -->
+        <div id="message"></div>
+    </div>
+
+    <!-- Audio (simulated with Web Audio API) -->
+    <script>
+        // Audio Context for sound effects
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioContext();
+
+        function playSound(type) {
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            switch(type) {
+                case 'good':
+                    oscillator.frequency.value = 523.25; // C5
+                    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                    oscillator.start(audioCtx.currentTime);
+                    oscillator.stop(audioCtx.currentTime + 0.5);
+                    break;
+                case 'bad':
+                    oscillator.frequency.value = 196.00; // G3
+                    oscillator.type = 'sawtooth';
+                    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    oscillator.start(audioCtx.currentTime);
+                    oscillator.stop(audioCtx.currentTime + 0.3);
+                    break;
+                case 'golden':
+                    // Multiple notes for golden effect
+                    [523.25, 659.25, 783.99].forEach((freq, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.frequency.value = freq;
+                        gain.gain.setValueAtTime(0.2, audioCtx.currentTime + i * 0.1);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.1 + 0.5);
+                        osc.start(audioCtx.currentTime + i * 0.1);
+                        osc.stop(audioCtx.currentTime + i * 0.1 + 0.5);
+                    });
+                    break;
+                case 'help':
+                    oscillator.frequency.value = 440; // A4
+                    oscillator.type = 'sine';
+                    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                    oscillator.start(audioCtx.currentTime);
+                    oscillator.stop(audioCtx.currentTime + 0.2);
+                    break;
+            }
+        }
+
+        // Game State
+        let gameState = {
+            score: 0,
+            level: 1,
+            health: 100,
+            power: 0,
+            phase: 'start', // start, choice, golden, vacuum, end
+            engagementClicks: 0
+        };
+
+        // DOM Elements
+        const character = document.getElementById('character');
+        const gameContainer = document.getElementById('gameContainer');
+        const scoreEl = document.getElementById('score');
+        const levelEl = document.getElementById('level');
+        const healthFill = document.getElementById('healthFill');
+        const powerFill = document.getElementById('powerFill');
+        const message = document.getElementById('message');
+        const vacuum = document.getElementById('vacuum');
+        const engagementButtons = document.getElementById('engagementButtons');
+        const helpText = document.getElementById('helpText');
+        const startScreen = document.getElementById('startScreen');
+        const startButton = document.getElementById('startButton');
+
+        // Create road lines
+        function createRoadLines() {
+            for (let i = 0; i < 10; i++) {
+                const line = document.createElement('div');
+                line.className = 'road-line';
+                line.style.top = `${i * 80}px`;
+                line.style.animationDelay = `${i * 0.1}s`;
+                document.getElementById('gamePath').appendChild(line);
+            }
+        }
+
+        // Create particles
+        function createParticles(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = `${x}px`;
+                particle.style.top = `${y}px`;
+                particle.style.background = color;
+
+                const angle = (Math.PI * 2 * i) / count;
+                const distance = 50 + Math.random() * 50;
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance;
+
+                particle.style.setProperty('--tx', `${tx}px`);
+                particle.style.setProperty('--ty', `${ty}px`);
+
+                gameContainer.appendChild(particle);
+
+                setTimeout(() => particle.remove(), 1000);
+            }
+        }
+
+        // Show message
+        function showMessage(text, duration = 2000) {
+            message.textContent = text;
+            message.style.display = 'block';
+            setTimeout(() => {
+                message.style.display = 'none';
+            }, duration);
+        }
+
+        // Update UI
+        function updateUI() {
+            scoreEl.textContent = gameState.score;
+            levelEl.textContent = gameState.level;
+            healthFill.style.width = `${gameState.health}%`;
+            powerFill.style.width = `${gameState.power}%`;
+
+            // Change health bar color based on health
+            if (gameState.health < 30) {
+                healthFill.style.background = 'linear-gradient(90deg, #ff0000, #ff6600)';
+            } else if (gameState.health < 60) {
+                healthFill.style.background = 'linear-gradient(90deg, #ffff00, #ff9900)';
+            } else {
+                healthFill.style.background = 'linear-gradient(90deg, #00ff00, #7fff00)';
+            }
+        }
+
+        // Phase 1: Choice (Pepper vs Bottle)
+        function startChoicePhase() {
+            gameState.phase = 'choice';
+            showMessage('🌶️ VEYA 🍼 SEÇ!', 1500);
+
+            setTimeout(() => {
+                // Create pepper and bottle
+                const pepper = createItem('🌶️', 30);
+                const bottle = createItem('🍼', 70);
+
+                pepper.addEventListener('click', () => handleChoice('pepper', pepper));
+                bottle.addEventListener('click', () => handleChoice('bottle', bottle));
+            }, 1500);
+        }
+
+        function createItem(emoji, leftPercent) {
+            const item = document.createElement('div');
+            item.className = 'item';
+            item.textContent = emoji;
+            item.style.left = `${leftPercent}%`;
+            item.style.transform = 'translateX(-50%)';
+            gameContainer.appendChild(item);
+            return item;
+        }
+
+        function handleChoice(type, element) {
+            const rect = element.getBoundingClientRect();
+            const containerRect = gameContainer.getBoundingClientRect();
+            const x = rect.left - containerRect.left + rect.width / 2;
+            const y = rect.top - containerRect.top + rect.height / 2;
+
+            element.remove();
+
+            // Remove other items
+            document.querySelectorAll('.item').forEach(item => item.remove());
+
+            if (type === 'pepper') {
+                // Bad choice
+                playSound('bad');
+                showMessage('İYY! 😵 KÖTÜ SEÇİM!', 2000);
+                createParticles(x, y, '#ff0000', 15);
+
+                character.classList.add('shake', 'shrink');
+                const charBody = character.querySelector('.character-body');
+                charBody.style.background = 'linear-gradient(135deg, #8B4513 0%, #654321 100%)';
+
+                gameState.health = Math.max(0, gameState.health - 30);
+                gameState.power = Math.max(0, gameState.power - 20);
+                gameState.score += 10;
+
+                setTimeout(() => {
+                    character.classList.remove('shake', 'shrink');
+                    charBody.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                }, 2000);
+
+            } else {
+                // Good choice
+                playSound('good');
+                showMessage('SÜPER! 💪 BÜYÜDÜN!', 2000);
+                createParticles(x, y, '#00ff00', 15);
+
+                character.classList.add('grow');
+                const charBody = character.querySelector('.character-body');
+                charBody.style.background = 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)';
+
+                gameState.health = Math.min(100, gameState.health + 20);
+                gameState.power = Math.min(100, gameState.power + 40);
+                gameState.score += 50;
+
+                setTimeout(() => {
+                    character.classList.remove('grow');
+                }, 2000);
+            }
+
+            updateUI();
+
+            // Move to golden phase
+            setTimeout(() => {
+                startGoldenPhase();
+            }, 2500);
+        }
+
+        // Phase 2: Golden Item
+        function startGoldenPhase() {
+            gameState.phase = 'golden';
+            showMessage('ALTIN GELİYOR! 👀', 1500);
+
+            setTimeout(() => {
+                const golden = document.createElement('div');
+                golden.className = 'golden-item';
+                golden.textContent = '💰';
+                gameContainer.appendChild(golden);
+
+                playSound('golden');
+
+                setTimeout(() => {
+                    // Golden item reached character
+                    const rect = golden.getBoundingClientRect();
+                    const containerRect = gameContainer.getBoundingClientRect();
+                    const x = rect.left - containerRect.left + rect.width / 2;
+                    const y = rect.top - containerRect.top + rect.height / 2;
+
+                    createParticles(x, y, 'gold', 20);
+                    golden.remove();
+
+                    showMessage('HARIKA! 🎉 ALTIN ÖDÜL!', 2000);
+
+                    // Add crown
+                    const crown = document.createElement('div');
+                    crown.className = 'crown';
+                    crown.textContent = '👑';
+                    character.appendChild(crown);
+
+                    // Make character bigger
+                    character.style.transform = 'translateX(-50%) scale(1.5)';
+                    const charBody = character.querySelector('.character-body');
+                    charBody.style.background = 'linear-gradient(135deg, #FFD700 0%, #FFA500 100%)';
+
+                    gameState.score += 100;
+                    gameState.power = 100;
+                    gameState.health = 100;
+                    gameState.level++;
+
+                    updateUI();
+
+                    setTimeout(() => {
+                        startVacuumPhase();
+                    }, 3000);
+                }, 2000);
+            }, 1500);
+        }
+
+        // Phase 3: Vacuum Challenge
+        function startVacuumPhase() {
+            gameState.phase = 'vacuum';
+            showMessage('DİKKAT! 🧹 TEHLİKE!', 1500);
+
+            setTimeout(() => {
+                // Vacuum comes up
+                vacuum.style.bottom = '50px';
+
+                setTimeout(() => {
+                    // Show help text and engagement buttons
+                    helpText.style.display = 'block';
+                    engagementButtons.style.display = 'flex';
+
+                    // Character starts getting pulled
+                    let pullInterval = setInterval(() => {
+                        const currentBottom = parseInt(window.getComputedStyle(character).bottom);
+                        if (currentBottom > 150) {
+                            character.style.bottom = `${currentBottom - 2}px`;
+
+                            // Add shaking effect
+                            character.style.transform = `translateX(${-50 + Math.random() * 4 - 2}%) scale(1.5)`;
+                        } else {
+                            // Game over - vacuum won
+                            clearInterval(pullInterval);
+                            gameOver(false);
+                        }
+                    }, 50);
+
+                    // Store interval for later clearing
+                    window.pullInterval = pullInterval;
+
+                }, 1000);
+            }, 1500);
+        }
+
+        // Engagement button handlers
+        document.getElementById('subscribeBtn').addEventListener('click', function() {
+            if (!this.classList.contains('clicked')) {
+                this.classList.add('clicked');
+                gameState.engagementClicks++;
+                playSound('help');
+                handleEngagement();
+            }
+        });
+
+        document.getElementById('likeBtn').addEventListener('click', function() {
+            if (!this.classList.contains('clicked')) {
+                this.classList.add('clicked');
+                gameState.engagementClicks++;
+                playSound('help');
+                handleEngagement();
+            }
+        });
+
+        document.getElementById('commentBtn').addEventListener('click', function() {
+            if (!this.classList.contains('clicked')) {
+                this.classList.add('clicked');
+                gameState.engagementClicks++;
+                playSound('help');
+                handleEngagement();
+            }
+        });
+
+        function handleEngagement() {
+            // Create helping hand particle
+            const rect = character.getBoundingClientRect();
+            const containerRect = gameContainer.getBoundingClientRect();
+            const x = rect.left - containerRect.left + rect.width / 2;
+            const y = rect.top - containerRect.top + rect.height / 2;
+
+            createParticles(x, y, '#00ffff', 5);
+
+            gameState.score += 25;
+            updateUI();
+
+            // If all 3 clicked, win!
+            if (gameState.engagementClicks >= 3) {
+                clearInterval(window.pullInterval);
+
+                helpText.style.display = 'none';
+
+                // Character escapes
+                character.style.bottom = '150px';
+                character.style.transform = 'translateX(-50%) scale(1.5)';
+
+                // Vacuum goes down
+                vacuum.style.bottom = '-150px';
+
+                setTimeout(() => {
+                    gameOver(true);
+                }, 1500);
+            }
+        }
+
+        function gameOver(won) {
+            if (won) {
+                playSound('golden');
+                showMessage(`🎉 KAZANDIN! 🎉\n\nSKOR: ${gameState.score}\n\nTEŞEKKÜRLER! ❤️`, 5000);
+                createParticles(
+                    gameContainer.offsetWidth / 2,
+                    gameContainer.offsetHeight / 2,
+                    'gold',
+                    30
+                );
+            } else {
+                playSound('bad');
+                showMessage(`😢 KAYBETTİN!\n\nSKOR: ${gameState.score}\n\nTekrar dene!`, 5000);
+            }
+
+            engagementButtons.style.display = 'none';
+
+            // Restart option
+            setTimeout(() => {
+                showMessage('Yeniden başlamak için sayfayı yenile! 🔄', 3000);
+            }, 5000);
+        }
+
+        // Start button
+        startButton.addEventListener('click', () => {
+            startScreen.style.display = 'none';
+            createRoadLines();
+            updateUI();
+
+            // Start game sequence
+            setTimeout(() => {
+                startChoicePhase();
+            }, 1000);
+        });
+
+        // Initialize
+        console.log('🎮 Challenge Oyunu Hazır! YouTube Shorts için 9:16 format.');
+    </script>
+</body>
+</html>
